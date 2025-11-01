@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPBT Pro v1.2 — Hab Pengurusan Buku Teks</title>
+<style>
+:root{
+--bg:#f6f9ff; --card:#ffffff; --ink:#0b1b2b; --muted:#667085; --line:#e6eef8;
+--brand:#2563eb; --accent:#16a34a; --warn:#f59e0b; --danger:#ef4444;
+--chip:#eef4ff; --radius:14px; --gap:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.logo{width:36px;height:36px;border-radius:10px;background:conic-gradient(from 180deg at 50% 50%,#c7dafe,#93c5fd,#60a5fa,#3b82f6,#1d4ed8);display:grid;place-items:center;color:#fff;font-weight:700}
+.head h1{margin:0;font-size:16px}
+.head .sub{margin-left:auto;color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px;padding:0 8px 10px;overflow:auto}
+.tab{padding:8px 12px;border-radius:10px;background:#f1f5ff;color:#1e3a8a;cursor:pointer;white-space:nowrap;border:1px solid #dbe7ff}
+.tab.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+main{padding:16px;max-width:1100px;margin:auto}
+.grid{display:grid;gap:var(--gap)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.card h3{margin:0 0 8px;font-size:14px}
+h2{margin:4px 0 10px;font-size:18px}
+small.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input,select,button,textarea{font:inherit}
+input[type="text"],input[type="number"],select,textarea{padding:9px 10px;border:1px solid #dbe4f1;border-radius:10px;background:#fff;min-width:0}
+textarea{min-height:90px}
+button{padding:9px 12px;border:1px solid #cfe0ff;border-radius:10px;background:#eef4ff;cursor:pointer}
+button.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button.ghost{background:#fff}
+button.danger{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+.badge{padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid #e5e7eb;background:#f8fafc}
+.badge.ok{background:#e8fff0;border-color:#b7f0c2;color:#166534}
+.badge.warn{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.badge.danger{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.progress{height:10px;background:#eef2ff;border-radius:999px;overflow:hidden}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
+table{width:100%;border-collapse:separate;border-spacing:0 8px}
+th,td{padding:10px;background:#fff;border-top:1px solid #e9eef9;border-bottom:1px solid #e9eef9}
+th{background:#f7f9ff;color:#0b1b2b;border-color:#e1eaff;text-align:left}
+tr td:first-child, tr th:first-child{border-left:1px solid #e9eef9;border-top-left-radius:10px;border-bottom-left-radius:10px}
+tr td:last-child, tr th:last-child{border-right:1px solid #e9eef9;border-top-right-radius:10px;border-bottom-right-radius:10px}
+.cover{width:46px;height:64px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700}
+.cover.small{width:36px;height:50px;font-size:11px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+hr.sep{border:none;border-top:1px dashed #dbe4f1;margin:12px 0}
+.meta{font-size:12px;color:var(--muted)}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:880px){.kpi{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.kpi{grid-template-columns:1fr}}
+@media print{body{background:#fff}.noprint{display:none !important}.print-area{display:block}}
+.print-area{display:none}
+</style>
+</head>
+<body>
+<header class="noprint">
+<div class="head">
+<div class="logo">BT</div>
+<h1>SPBT Pro</h1>
+<div class="sub">Hab Pengurusan Buku Teks</div>
+</div>
+<div class="tabs" id="tabs"></div>
+</header>
+
+<main>
+<!-- DASHBOARD -->
+<section data-page="dashboard" class="grid">
+<h2>Dashboard & KPI</h2>
+<div class="kpi">
+<div class="card"><h3>Jumlah Murid</h3><div id="kpiMurid" style="font-size:22px;font-weight:700">0</div><small class="muted" id="kpiKelas"></small></div>
+<div class="card"><h3>Sudah Agih</h3><div class="row"><div id="kpiAgih" style="font-size:22px;font-weight:700">0%</div><span class="badge ok" id="kpiAgihNum">0/0</span></div><div class="progress"><i id="barAgih" style="width:0%"></i></div></div>
+<div class="card"><h3>Sudah Pungut</h3><div class="row"><div id="kpiPungut" style="font-size:22px;font-weight:700">0%</div><span class="badge ok" id="kpiPungutNum">0/0</span></div><div class="progress"><i id="barPungut" style="width:0%"></i></div></div>
+<div class="card"><h3>Hilang/Rosak</h3><div class="row"><div id="kpiInsiden" style="font-size:22px;font-weight:700">0</div><span class="badge warn" id="kpiBelumBayar">Belum bayar: 0</span></div></div>
+</div>
+
+<div class="grid" style="grid-template-columns:2fr 1fr">
+<div class="card">
+<h3>Ringkasan Stok vs Permintaan</h3>
+<div id="ringkasanStok"></div>
+</div>
+<div class="card">
+<h3>Tindakan Pantas</h3>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<button class="primary" onclick="openPage('borang')">Cetak Borang SPBT-G</button>
+<button class="primary" onclick="openPage('agih')">Rekod Agih/Pungut</button>
+<button onclick="openPage('hilang')">Log Hilang/Rosak</button>
+<button onclick="openPage('showcase')">Showcase Buku</button>
+</div>
+<hr class="sep">
+<div class="row">
+<button class="ghost" onclick="exportJSON()">Sandaran JSON</button>
+<button class="ghost" onclick="document.getElementById('jsonFile').click()">Pulih JSON</button>
+<button class="ghost" onclick="downloadCSVTemplate('murid')">Templat CSV Murid</button>
+<button class="ghost" onclick="downloadCSVTemplate('buku')">Templat CSV Buku</button>
+</div>
+<hr class="sep">
+<div class="meta">Autosave: <span id="autosaveStatus">Aktif (localStorage)</span></div>
+</div>
+</div>
+
+<!-- MINI LAPORAN (ditambah di dashboard) -->
+<div class="card">
+<h3>Ringkasan Mini Laporan</h3>
+<div id="miniLaporan"></div>
+</div>
+
+</section>
+
+<!-- DATA -->
+<section data-page="data" class="grid" style="display:none">
+<h2>Data & Sandaran</h2>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div class="card">
+<h3>Import CSV Murid</h3>
+<small class="muted">Lajur wajib: no,nama,kelas</small>
+<div class="row" style="margin-top:8px">
+<input type="file" accept=".csv" id="csvMurid">
+<button onclick="handleCSV('murid')">Muat Naik</button>
+<button class="ghost" onclick="downloadCSVTemplate('murid')">Muat Turun Templat</button>
+</div>
+<hr class="sep">
+<h3>Import CSV Buku</h3>
+<small class="muted">Lajur wajib: kod,tajuk,tingkatan,harga,stok,aktiviti</small>
+<div class="row" style="margin-top:8px">
+<input type="file" accept=".csv" id="csvBuku">
+<button onclick="handleCSV('buku')">Muat Naik</button>
+<button class="ghost" onclick="downloadCSVTemplate('buku')">Muat Turun Templat</button>
+</div>
+<hr class="sep">
+<h3>Import CSV Borang G (kelas)</h3>
+<small class="muted">Eksport terus dari templat borang (banyak lajur “Unnamed”). Sistem akan kesan jadual BIL/KOD/TAJUK dan tambah ke senarai buku.</small>
+<div class="row" style="margin-top:8px">
+<input type="file" accept=".csv" id="csvBorangG">
+<button onclick="handleBorangG()">Muat Naik Borang G</button>
+</div>
+</div>
+<div class="card">
+<h3>Sandaran & Pulih</h3>
+<div class="row">
+<button onclick="exportJSON()">Muat Turun Sandaran (JSON)</button>
+<input type="file" id="jsonFile" accept="application/json" onchange="importJSON(event)">
+<button class="danger" onclick="if(confirm('Kosongkan semua data?')){resetYear()}">Reset Tahun (Kosongkan)</button>
+</div>
+<hr class="sep">
+<h3>Stat Data</h3>
+<div id="statData"><small class="muted">Tiada data.</small></div>
+</div>
+</div>
+</section>
+
+<!-- AGIH/PUNGUT -->
+<section data-page="agih" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Agihan & Pungutan</h2>
+<div class="row">
+<select id="filterKelasAgih"></select>
+<button class="ghost" onclick="tandaSemua('agih',true)">Tanda Agih Semua</button>
+<button class="ghost" onclick="tandaSemua('pungut',true)">Tanda Pungut Semua</button>
+<button onclick="exportAgihPungutCSV()">Eksport CSV</button>
+</div>
+</div>
+<div class="card">
+<table id="tblAgih"><thead>
+<tr><th>No</th><th>Nama</th><th>Kelas</th><th>Agih</th><th>Tarikh</th><th>Pungut</th><th>Tarikh</th></tr>
+</thead><tbody></tbody></table>
+</div>
+</section>
+
+<!-- HILANG/ROSAK -->
+<section data-page="hilang" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Hilang / Rosak</h2>
+<div class="row">
+<select id="filterKelasHilang"></select>
+<select id="selectBukuHilang"></select>
+<button onclick="addInsiden()">Tambah Insiden</button>
+<button onclick="exportInsidenCSV()">Eksport CSV</button>
+</div>
+</div>
+<div class="card">
+<table id="tblHilang"><thead>
+<tr><th>Tarikh</th><th>Nama</th><th>Kelas</th><th>Buku</th><th>Status</th><th>Amaun (RM)</th><th>Bayar?</th><th>Tindakan</th></tr>
+</thead><tbody></tbody></table>
+</div>
+</section>
+
+<!-- BAYARAN -->
+<section data-page="bayar" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Bayaran Ganti</h2>
+<div class="row">
+<button onclick="exportBayaranCSV()">Eksport CSV</button>
+</div>
+</div>
+<div class="card">
+<table id="tblBayar"><thead>
+<tr><th>Tarikh</th><th>Nama</th><th>Kelas</th><th>Buku</th><th>Amaun (RM)</th><th>Cara</th><th>Catatan</th></tr>
+</thead><tbody></tbody></table>
+</div>
+</section>
+
+<!-- BUKU AKTIVITI -->
+<section data-page="aktiviti" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Tab Buku Aktiviti</h2>
+<div class="row">
+<button onclick="tambahBukuAktiviti()">Tambah Item</button>
+<button onclick="exportAktivitiCSV()">Eksport CSV</button>
+</div>
+</div>
+<div class="card">
+<table id="tblAktiviti"><thead>
+<tr><th>Cover</th><th>Kod</th><th>Tajuk</th><th>Harga (RM)</th><th>Stok</th><th>Jual</th><th>Tukar</th><th>Baki</th><th>Tindakan</th></tr>
+</thead><tbody></tbody></table>
+</div>
+</section>
+
+<!-- SHOWCASE BUKU -->
+<section data-page="showcase" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Showcase Buku (Cover & Status)</h2>
+<div class="row">
+<select id="filterTingkatan"></select>
+<button onclick="openPage('aktiviti')">Ke Buku Aktiviti</button>
+</div>
+</div>
+<div id="wrapShowcase" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px"></div>
+</section>
+
+<!-- BORANG SPBT-G -->
+<section data-page="borang" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Borang SPBT-G</h2>
+<div class="row">
+<select id="filterKelasBorang"></select>
+<select id="selectMuridBorang"></select>
+<button class="primary" onclick="cetakBorang()">Cetak / PDF</button>
+</div>
+</div>
+<div class="card">
+<small class="muted">Pilih kelas & murid, kemudian tekan Cetak. Jika “tingkatan/tahun” tidak sepadan, sistem akan paparkan semua buku teks (bukan aktiviti).</small>
+</div>
+<div class="print-area" id="printArea"></div>
+</section>
+
+<!-- PORTFOLIO & JADUAL -->
+<section data-page="portfolio" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Portfolio Guru & Jadual Bertugas</h2>
+<div class="row">
+<button onclick="tambahPortfolio()">Tambah Item</button>
+<button onclick="exportPortfolioCSV()">Eksport CSV</button>
+</div>
+</div>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div class="card">
+<h3>Portfolio Guru (pautan/nota)</h3>
+<table id="tblPortfolio"><thead>
+<tr><th>Guru</th><th>Tajuk</th><th>Pautan/Nota</th><th>Tindakan</th></tr>
+</thead><tbody></tbody></table>
+</div>
+<div class="card">
+<h3>Jadual Bertugas</h3>
+<div class="row">
+<button onclick="tambahJadual()">Tambah Baris</button>
+<button onclick="exportJadualCSV()">Eksport CSV</button>
+</div>
+<table id="tblJadual"><thead>
+<tr><th>Hari/Tarikh</th><th>Slot</th><th>Nama Guru</th><th>Catatan</th><th>Tindakan</th></tr>
+</thead><tbody></tbody></table>
+</div>
+</div>
+</section>
+
+<!-- LAPORAN -->
+<section data-page="laporan" style="display:none">
+<div class="row" style="justify-content:space-between">
+<h2>Laporan & Analisis SPBT</h2>
+<div class="controls">
+<select id="laporanKelasFilter"></select>
+<button onclick="buildLaporan()">Kemas Kini Laporan</button>
+<button onclick="exportLaporanCSV()">Eksport CSV Laporan</button>
+</div>
+</div>
+<div class="card">
+<h3>Ringkasan Per Kelas</h3>
+<div id="laporanKelasTable"></div>
+<hr class="sep">
+<h3>Ringkasan Keseluruhan</h3>
+<div id="laporanRingkasan"></div>
+</div>
+</section>
+
+</main>
+
+<script>
+/* ======== State & Util ======== */
+const KEY='spbt_pro_v12';
+const AUTOSAVE_INTERVAL_MS = 20000; // 20s
+const state = load() || {
+  murid: [],
+  buku: [], // {kod,tajuk,tingkatan,harga,stok,aktiviti,agih,pungut}
+  insiden: [],
+  bayaran: [],
+  aktiviti: [],
+  showcaseTx: [],
+  portfolio: [],
+  jadual: []
+};
+const PAGES = [
+  ['dashboard','Dashboard'],
+  ['data','Data'],
+  ['agih','Agih/Pungut'],
+  ['hilang','Hilang/Rosak'],
+  ['bayar','Bayaran'],
+  ['aktiviti','Buku Aktiviti'],
+  ['showcase','Showcase Buku'],
+  ['borang','Borang G'],
+  ['portfolio','Portfolio & Jadual'],
+  ['laporan','Laporan']
+];
+function save(){ localStorage.setItem(KEY,JSON.stringify(state)); refreshAll(); }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'') }catch(e){ return null } }
+function fmt(n){ return Number(n||0).toLocaleString('ms-MY',{minimumFractionDigits:0,maximumFractionDigits:2}) }
+function today(){ return new Date().toISOString().slice(0,10) }
+function byKelas(a,b){ return (a.kelas||'').localeCompare(b.kelas||'') || (a.nama||'').localeCompare(b.nama||'') }
+function colorFromText(t){ let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))>>>0; return `hsl(${h%360} 70% 45%)` }
+function makeCover(t){ const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase(); const clr=colorFromText(t); return `<div class="cover" style="background:${clr}"><span>${ini}</span></div>` }
+function makeSmallCover(t){ const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase(); const clr=colorFromText(t); return `<div class="cover small" style="background:${clr}"><span>${ini}</span></div>` }
+function sum(arr,key){ return arr.reduce((a,b)=>a+Number(b[key]||0),0) }
+function uniq(arr){ return [...new Set(arr)] }
+function normTing(x){ if(!x) return ''; const d=String(x).match(/\d+/); return d? d[0] : String(x).toLowerCase().replace(/\s+/g,'').replace('tahun','').replace('darjah',''); }
+
+/* ======== Tabs ======== */
+const tabsEl=document.getElementById('tabs');
+tabsEl.innerHTML=PAGES.map(([id,label])=>`<div class="tab" data-tab="${id}" onclick="openPage('${id}')">${label}</div>`).join('');
+function openPage(id){
+  document.querySelectorAll('[data-page]').forEach(s=>s.style.display = (s.getAttribute('data-page')===id)?'block':'none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.getAttribute('data-tab')===id));
+  if(id==='borang') buildBorangSelectors();
+  if(id==='agih') buildAgihTable();
+  if(id==='hilang') buildHilangTable();
+  if(id==='bayar') buildBayarTable();
+  if(id==='aktiviti') buildAktivitiTable();
+  if(id==='showcase') buildShowcase();
+  if(id==='portfolio') { buildPortfolio(); buildJadual(); }
+  if(id==='laporan') buildLaporan();
+}
+openPage('dashboard');
+
+/* ======== Dashboard ======== */
+function refreshAll(){
+  const jm=state.murid.length;
+  document.getElementById('kpiMurid').textContent=fmt(jm);
+  document.getElementById('kpiKelas').textContent= jm? uniq(state.murid.map(m=>m.kelas)).sort().join(', '):'';
+  const agih = state.murid.filter(m=>m.agih).length;
+  const pungut = state.murid.filter(m=>m.pungut).length;
+  const pAgih = jm? Math.round(agih*100/jm):0;
+  const pPungut = jm? Math.round(pungut*100/jm):0;
+  document.getElementById('kpiAgih').textContent = pAgih+'%';
+  document.getElementById('kpiAgihNum').textContent = `${agih}/${jm}`;
+  document.getElementById('barAgih').style.width = pAgih+'%';
+  document.getElementById('kpiPungut').textContent = pPungut+'%';
+  document.getElementById('kpiPungutNum').textContent = `${pungut}/${jm}`;
+  document.getElementById('barPungut').style.width = pPungut+'%';
+  const belumBayar = state.insiden.filter(x=>!x.paid).length;
+  document.getElementById('kpiInsiden').textContent = fmt(state.insiden.length);
+  document.getElementById('kpiBelumBayar').textContent = 'Belum bayar: '+fmt(belumBayar);
+
+  const wrap=document.getElementById('ringkasanStok');
+  const demand = jm;
+  if(!state.buku.length){ wrap.innerHTML='<small class="muted">Tiada data buku. Import CSV buku / Borang G.</small>'; }
+  else {
+    const rows = state.buku.filter(b=>!b.aktiviti).map(b=>{
+      const need=demand; const diff = (Number(b.stok||0)) - need;
+      const badge = diff>=0? `<span class="badge ok">Lebihan ${fmt(diff)}</span>` : diff>-20? `<span class="badge warn">Kurang ${fmt(Math.abs(diff))}</span>`: `<span class="badge danger">Kritikal ${fmt(Math.abs(diff))}</span>`;
+      return `<div class="row" style="justify-content:space-between;border-bottom:1px dashed #e6eef8;padding:6px 0">
+        <div class="row" style="gap:10px">${makeSmallCover(b.tajuk)} <div><b>${b.tajuk}</b><div class="chips"><span class="badge">Kod: ${b.kod}</span><span class="badge">Ting: ${b.tingkatan||'-'}</span></div></div></div>
+        <div class="row" style="gap:12px"><span class="badge">Stok: ${fmt(b.stok)}</span><span class="badge">Perlu: ${fmt(need)}</span>${badge}</div>
+      </div>`
+    }).join('');
+    wrap.innerHTML=rows;
+  }
+
+  document.getElementById('statData').innerHTML = `
+  <div class="chips">
+  <span class="badge">Murid: ${fmt(jm)}</span>
+  <span class="badge">Buku: ${fmt(state.buku.length)}</span>
+  <span class="badge">Insiden: ${fmt(state.insiden.length)}</span>
+  <span class="badge">Bayaran: RM ${fmt(sum(state.bayaran,'amaun'))}</span>
+  </div>`;
+
+  // update laporan filter options too
+  buildLaporanKelasOptions();
+  buildMiniLaporan();
+}
+refreshAll();
+
+/* ======== CSV Templates ======== */
+function downloadCSVTemplate(type){
+  let csv='', name='';
+  if(type==='murid'){ csv='no,nama,kelas\n1,Ali bin Abu,5 Bestari\n2,Siti binti Ahmad,5 Bestari\n3,Adam Hakim,5 Jujur'; name='templat_murid.csv'; }
+  else { csv='kod,tajuk,tingkatan,harga,stok,aktiviti\nBM5,Bahasa Melayu Tahun 5,5,8.50,200,tidak\nSJ5,Sejarah Tahun 5,5,6.90,200,tidak\nBA5,Buku Aktiviti BM 5,5,3.50,120,ya'; name='templat_buku.csv'; }
+  const blob = new Blob([csv],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ======== CSV Import (Murid/Buku) ======== */
+function parseCSV(text){
+  const [head,...lines]=text.trim().split(/\r?\n/); const cols=head.split(',');
+  return lines.map(l=>{ const c=l.split(','); const o={}; cols.forEach((h,i)=>o[h.trim()]= (c[i]||'').trim()); return o })
+}
+function handleCSV(kind){
+  const input = kind==='murid'? document.getElementById('csvMurid'):document.getElementById('csvBuku');
+  const file = input.files?.[0]; if(!file) return alert('Pilih fail CSV dahulu.');
+  const fr=new FileReader(); fr.onload=e=>{
+    const rows=parseCSV(e.target.result);
+    if(kind==='murid'){
+      state.murid = rows.map(r=>({no:r.no,nama:r.nama,kelas:r.kelas,agih:false,pungut:false,tarikhAgih:'',tarikhPungut:''})).sort(byKelas);
+      save();
+    }else{
+      state.buku = rows.map(r=>({kod:r.kod,tajuk:r.tajuk,tingkatan:r.tingkatan,harga:Number(r.harga||0),stok:Number(r.stok||0),aktiviti:(String(r.aktiviti||'').toLowerCase()==='ya'),agih:0,pungut:0}));
+      state.aktiviti = state.buku.filter(b=>b.aktiviti).map(b=>({kod:b.kod,tajuk:b.tajuk,harga:b.harga,stok:b.stok,jual:0,tukar:0}));
+      save();
+    }
+  }; fr.readAsText(file);
+}
+
+/* ======== Import Borang G (kelas) ======== */
+function handleBorangG(){
+  const f = document.getElementById('csvBorangG').files?.[0];
+  if(!f) return alert('Pilih fail CSV borang.');
+  const fr=new FileReader();
+  fr.onload=e=>{
+    const lines = e.target.result.split(/\r?\n/).map(r=>r.split(','));
+    let start=-1;
+    for(let i=0;i<lines.length;i++){
+      const rowStr = lines[i].map(x=>x.trim().toUpperCase());
+      if(rowStr.includes('BIL') && rowStr.includes('KOD') && (rowStr.includes('TAJUK') || rowStr.includes('TAJUK BUKU') || rowStr.includes('JUDUL'))){
+        start=i+1; break;
+      }
+    }
+    if(start<0) return alert('Tidak jumpa jadual buku dalam fail borang.');
+    const bukuBaru=[];
+    for(let r=start; r<lines.length; r++){
+      const c=lines[r].map(x=>x.trim());
+      if(!c.join('').length) break;
+      const kod = c.find(x=>/^[A-Za-z0-9\-]+$/.test(x)) || '';
+      const tajuk = c.slice(0,10).find(x=>x && x.length>3 && !/^[A-Za-z0-9\-]+$/.test(x)) || '';
+      if(!kod && !tajuk) continue;
+      if(!state.buku.some(b=>b.kod===kod)){
+        bukuBaru.push({kod,tajuk,tingkatan:'',harga:0,stok:0,aktiviti:false,agih:0,pungut:0});
+      }
+    }
+    if(!bukuBaru.length) return alert('Tiada baris buku yang sah ditemui.');
+    state.buku = [...state.buku, ...bukuBaru];
+    save(); alert(`Berjaya import ${bukuBaru.length} tajuk dari Borang G.`);
+  };
+  fr.readAsText(f);
+}
+
+/* ======== Agih/Pungut ======== */
+function buildKelasOptions(selId){
+  const sel=document.getElementById(selId);
+  const kelas=uniq(state.murid.map(m=>m.kelas)).sort();
+  sel.innerHTML=['<option value="">Semua Kelas</option>',...kelas.map(k=>`<option>${k}</option>`)].join('');
+}
+function buildAgihTable(){
+  buildKelasOptions('filterKelasAgih');
+  const kelas=document.getElementById('filterKelasAgih').value;
+  const tbody=document.querySelector('#tblAgih tbody'); let list=[...state.murid];
+  if(kelas) list=list.filter(m=>m.kelas===kelas);
+  tbody.innerHTML=list.map(m=>`<tr>
+    <td>${m.no}</td><td>${m.nama}</td><td>${m.kelas}</td>
+    <td><input type="checkbox" ${m.agih?'checked':''} onchange="mAgih('${m.no}',this.checked)"></td>
+    <td><input type="date" value="${m.tarikhAgih||''}" onchange="mTarikh('${m.no}','agih',this.value)"></td>
+    <td><input type="checkbox" ${m.pungut?'checked':''} onchange="mPungut('${m.no}',this.checked)"></td>
+    <td><input type="date" value="${m.tarikhPungut||''}" onchange="mTarikh('${m.no}','pungut',this.value)"></td>
+  </tr>`).join('');
+  document.getElementById('filterKelasAgih').onchange=buildAgihTable;
+}
+
+/* core functions */
+function mAgih(no,val){
+  const m=state.murid.find(x=>x.no==no);
+  if(!m) return;
+  m.agih=!!val;
+  if(val && !m.tarikhAgih) m.tarikhAgih=today();
+  if(!val) m.tarikhAgih='';
+  save();
+}
+function mPungut(no,val){
+  const m=state.murid.find(x=>x.no==no);
+  if(!m) return;
+  m.pungut=!!val;
+  if(val && !m.tarikhPungut) m.tarikhPungut=today();
+  if(!val) m.tarikhPungut='';
+  save();
+}
+function mTarikh(no,which,val){
+  const m=state.murid.find(x=>x.no==no);
+  if(!m) return;
+  if(which==='agih') m.tarikhAgih = val || '';
+  else m.tarikhPungut = val || '';
+  save();
+}
+function tandaSemua(which,val){
+  state.murid.forEach(m=>{ m[which]=val; if(val){ which==='agih'? (m.tarikhAgih=m.tarikhAgih||today()):(m.tarikhPungut=m.tarikhPungut||today()) } else { which==='agih'? m.tarikhAgih='': m.tarikhPungut=''}});
+  save();
+}
+function exportAgihPungutCSV(){
+  const head='no,nama,kelas,agih,tarikhAgih,pungut,tarikhPungut';
+  const rows=state.murid.map(m=>[m.no,m.nama,m.kelas,m.agih?1:0,m.tarikhAgih||'',m.pungut?1:0,m.tarikhPungut||''].join(','));
+  const blob=new Blob([head+'\n'+rows.join('\n')],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`agih_pungut_${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ======== Hilang/Rosak & Bayaran ======== */
+function buildSelectBuku(selId, includeAkt=false){
+  const sel=document.getElementById(selId);
+  const list = state.buku.filter(b=> includeAkt? true: !b.aktiviti );
+  sel.innerHTML=list.map(b=>`<option value="${b.kod}">${b.kod} — ${b.tajuk}</option>`).join('');
+}
+function buildHilangTable(){
+  buildKelasOptions('filterKelasHilang'); buildSelectBuku('selectBukuHilang', true);
+  const kelas=document.getElementById('filterKelasHilang').value;
+  const tbody=document.querySelector('#tblHilang tbody');
+  let list=[...state.insiden];
+  if(kelas) list=list.filter(x=>x.kelas===kelas);
+  tbody.innerHTML=list.map((x,i)=>`<tr>
+    <td>${x.ts}</td><td>${x.nama}</td><td>${x.kelas}</td><td>${x.tajuk}</td>
+    <td><select onchange="updInsiden(${i},'status',this.value)"><option ${x.status==='Hilang'?'selected':''}>Hilang</option><option ${x.status==='Rosak'?'selected':''}>Rosak</option></select></td>
+    <td><input type="number" step="0.01" value="${x.amaun||0}" onchange="updInsiden(${i},'amaun',Number(this.value))"></td>
+    <td><input type="checkbox" ${x.paid?'checked':''} onchange="toggleBayar(${i},this.checked)"></td>
+    <td><button onclick="delInsiden(${i})">Padam</button></td>
+  </tr>`).join('');
+  document.getElementById('filterKelasHilang').onchange=buildHilangTable;
+}
+function addInsiden(){
+  if(!state.murid.length || !state.buku.length) return alert('Pastikan data murid & buku telah diimport.');
+  const nama=prompt('Nama murid?'); if(!nama) return;
+  const m=state.murid.find(x=>x.nama.toLowerCase()===nama.toLowerCase()); if(!m) return alert('Murid tidak ditemui.');
+  const kod=document.getElementById('selectBukuHilang').value; const b=state.buku.find(x=>x.kod===kod);
+  const amaun = Number(prompt('Amaun ganti (kosong=harga buku):', b.harga||0)) || Number(b.harga||0);
+  state.insiden.push({ts:today(),nama:m.nama,kelas:m.kelas,kod:b.kod,tajuk:b.tajuk,status:'Hilang',amaun,paid:false});
+  save();
+}
+function updInsiden(i,key,val){ state.insiden[i][key]=val; save() }
+function toggleBayar(i,val){
+  state.insiden[i].paid = val;
+  if(val){
+    const x=state.insiden[i];
+    state.bayaran.push({ts:today(),nama:x.nama,kelas:x.kelas,kod:x.kod,tajuk:x.tajuk,amaun:Number(x.amaun||0),cara:'Tunai/Online',nota:'Auto dari insiden'});
+  }
+  save();
+}
+function delInsiden(i){ if(confirm('Padam rekod ini?')){ state.insiden.splice(i,1); save() } }
+function exportInsidenCSV(){
+  const head='tarikh,nama,kelas,kod,tajuk,status,amaun,paid';
+  const rows=state.insiden.map(x=>[x.ts,x.nama,x.kelas,x.kod,x.tajuk,x.status,x.amaun,(x.paid?1:0)].join(','));
+  const blob=new Blob([head+'\n'+rows.join('\n')],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`insiden_hilang_rosak_${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+function buildBayarTable(){
+  const tbody=document.querySelector('#tblBayar tbody');
+  tbody.innerHTML=state.bayaran.map((x,i)=>`<tr>
+    <td>${x.ts}</td><td>${x.nama}</td><td>${x.kelas}</td><td>${x.tajuk}</td>
+    <td>${fmt(x.amaun)}</td>
+    <td contenteditable onblur="state.bayaran[${i}].cara=this.textContent; save()">${x.cara||''}</td>
+    <td contenteditable onblur="state.bayaran[${i}].nota=this.textContent; save()">${x.nota||''}</td>
+  </tr>`).join('');
+}
+function exportBayaranCSV(){
+  const head='tarikh,nama,kelas,kod,tajuk,amaun,cara,nota';
+  const rows=state.bayaran.map(x=>[x.ts,x.nama,x.kelas,x.kod,x.tajuk,x.amaun,x.cara||'',x.nota||''].join(','));
+  const blob=new Blob([head+'\n'+rows.join('\n')],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`bayaran_ganti_${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ======== Aktiviti ======== */
+function buildAktivitiTable(){
+  const tbody=document.querySelector('#tblAktiviti tbody');
+  tbody.innerHTML=state.aktiviti.map((b,i)=>`<tr>
+    <td>${makeSmallCover(b.tajuk)}</td>
+    <td>${b.kod}</td><td>${b.tajuk}</td>
+    <td><input type="number" step="0.01" value="${b.harga}" onchange="state.aktiviti[${i}].harga=Number(this.value); save()"></td>
+    <td><input type="number" value="${b.stok}" onchange="state.aktiviti[${i}].stok=Number(this.value); save()"></td>
+    <td><input type="number" value="${b.jual||0}" onchange="state.aktiviti[${i}].jual=Number(this.value); save()"></td>
+    <td><input type="number" value="${b.tukar||0}" onchange="state.aktiviti[${i}].tukar=Number(this.value); save()"></td>
+    <td>${fmt((b.stok||0)-(Number(b.jual||0)+Number(b.tukar||0)))}</td>
+    <td><button onclick="padamAktiviti(${i})">Padam</button></td>
+  </tr>`).join('');
+}
+function tambahBukuAktiviti(){
+  const kod=prompt('Kod buku aktiviti?'); if(!kod) return;
+  const tajuk=prompt('Tajuk buku aktiviti?')||kod;
+  const harga=Number(prompt('Harga (RM)?','3.50')||0);
+  const stok=Number(prompt('Stok awal?','0')||0);
+  state.aktiviti.push({kod,tajuk,harga,stok,jual:0,tukar:0}); save();
+}
+function padamAktiviti(i){ if(confirm('Padam item?')){ state.aktiviti.splice(i,1); save() } }
+function exportAktivitiCSV(){
+  const head='kod,tajuk,harga,stok,jual,tukar';
+  const rows=state.aktiviti.map(b=>[b.kod,b.tajuk,b.harga,b.stok,b.jual||0,b.tukar||0].join(','));
+  const blob=new Blob([head+'\n'+rows.join('\n')],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`buku_aktiviti_${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ======== Showcase ======== */
+function buildTingkatanOptions(){
+  const ting=uniq(state.buku.map(b=>b.tingkatan||'')).filter(Boolean).sort();
+  const sel=document.getElementById('filterTingkatan');
+  sel.innerHTML=['<option value="">Semua Tingkatan/Tahun</option>',...ting.map(t=>`<option>${t}</option>`)].join('');
+  sel.onchange=buildShowcase;
+}
+buildTingkatanOptions();
+function buildShowcase(){
+  const t=document.getElementById('filterTingkatan').value;
+  const wrap=document.getElementById('wrapShowcase');
+  let list = state.buku.filter(b=>!b.aktiviti);
+  if(t) list=list.filter(b=>String(b.tingkatan||'')===t);
+  const jm=state.murid.length, need=jm;
+  wrap.innerHTML=list.map(b=>{
+    const diff=(Number(b.stok||0))-need;
+    const stat = diff>=0? 'ok': diff>-20? 'warn':'danger';
+    const label = diff>=0? `Lebihan ${fmt(diff)}`: diff>-20? `Kurang ${fmt(Math.abs(diff))}`: `Kritikal ${fmt(Math.abs(diff))}`;
+    return `<div class="card">
+      <div class="row" style="gap:10px">${makeCover(b.tajuk)}
+      <div><b>${b.tajuk}</b><div class="chips"><span class="badge">Kod: ${b.kod}</span><span class="badge">Ting: ${b.tingkatan||'-'}</span></div></div>
+      </div>
+      <hr class="sep">
+      <div class="row" style="justify-content:space-between">
+      <div class="chips">
+      <span class="badge">Stok: ${fmt(b.stok)}</span>
+      <span class="badge">Perlu: ${fmt(need)}</span>
+      <span class="badge ${stat}">${label}</span>
+      </div>
+      <div class="row">
+      <input type="number" id="qty_${b.kod}" placeholder="Qty" style="width:90px">
+      <button onclick="rekodTx('${b.kod}','jual')">Jual</button>
+      <button onclick="rekodTx('${b.kod}','tukar')">Tukar</button>
+      </div>
+      </div>
+    </div>`
+  }).join('');
+}
+function rekodTx(kod,jenis){
+  const qty = Number(document.getElementById('qty_'+kod).value||0); if(!qty) return alert('Masukkan kuantiti.');
+  const b=state.buku.find(x=>x.kod===kod); if(!b) return;
+  if(jenis==='jual') b.stok = Number(b.stok||0) - qty;
+  if(jenis==='tukar') {/* rekod sahaja */}
+  state.showcaseTx.push({ts:today(),kod,jenis,qty}); save(); buildShowcase();
+}
+
+/* ======== Borang SPBT-G (Patched) ======== */
+function buildBorangSelectors(){
+  buildKelasOptions('filterKelasBorang');
+  const kelas=document.getElementById('filterKelasBorang'); const murSel=document.getElementById('selectMuridBorang');
+  function reseed(){
+    const k=kelas.value; let list=[...state.murid]; if(k) list=list.filter(m=>m.kelas===k);
+    murSel.innerHTML=list.map(m=>`<option value="${m.no}">${m.no} — ${m.nama}</option>`).join('');
+  }
+  kelas.onchange=reseed; reseed();
+}
+function cetakBorang(){
+  const no=document.getElementById('selectMuridBorang').value;
+  const m=state.murid.find(x=>x.no==no); if(!m) return alert('Pilih murid.');
+  const kNum = normTing(m.kelas);
+  let bukuKelas = state.buku.filter(b=>!b.aktiviti && (!b.tingkatan || normTing(b.tingkatan)===kNum));
+  if(!bukuKelas.length){ bukuKelas = state.buku.filter(b=>!b.aktiviti); } // fallback
+  const rows=bukuKelas.map((b,i)=>`<tr><td>${i+1}</td><td>${b.kod||''}</td><td>${b.tajuk||''}</td><td></td><td></td></tr>`).join('');
+  const area=document.getElementById('printArea');
+  area.innerHTML=`
+  <div style="padding:20px;font-family:Arial;color:#000">
+  <h2 style="margin:0 0 6px;text-align:center">BORANG SPBT-G</h2>
+  <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+  <div>Nama: <b>${m.nama||''}</b></div>
+  <div>Kelas: <b>${m.kelas||''}</b></div>
+  <div>Tarikh: ${today()}</div>
+  </div>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
+  <tr><th>Bil</th><th>Kod</th><th>Tajuk Buku</th><th>Terima (T/T)</th><th>Catatan</th></tr>
+  ${rows || `<tr><td colspan="5" style="text-align:center">Tiada data buku. Sila import CSV Buku.</td></tr>`}
+  </table>
+  <div style="display:flex;justify-content:space-between;margin-top:18px">
+  <div>Disemak oleh:<br><br>..................................<br><small>Guru SPBT</small></div>
+  <div>Disahkan oleh:<br><br>..................................<br><small>Pengetua/Guru Besar</small></div>
+  <div>Diterima oleh:<br><br>..................................<br><small>Ibubapa/Penjaga</small></div>
+  </div>
+  </div>`;
+  window.print();
+}
+
+/* ======== Portfolio & Jadual ======== */
+function buildPortfolio(){
+  const tbody=document.querySelector('#tblPortfolio tbody');
+  tbody.innerHTML=state.portfolio.map((p,i)=>`<tr>
+    <td contenteditable onblur="state.portfolio[${i}].guru=this.textContent; save()">${p.guru||''}</td>
+    <td contenteditable onblur="state.portfolio[${i}].tajuk=this.textContent; save()">${p.tajuk||''}</td>
+    <td contenteditable onblur="state.portfolio[${i}].link=this.textContent; save()">${p.link||''}</td>
+    <td><button onclick="padamPortfolio(${i})">Padam</button></td>
+  </tr>`).join('');
+}
+function tambahPortfolio(){ state.portfolio.push({guru:'',tajuk:'',link:''}); save(); }
+function padamPortfolio(i){ if(confirm('Padam item?')){ state.portfolio.splice(i,1); save() } }
+function exportPortfolioCSV(){
+  const head='guru,tajuk,link'; const rows=state.portfolio.map(p=>[p.guru,p.tajuk,p.link].join(','));
+  const blob=new Blob([head+'\n'+rows.join('\n')],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`portfolio_guru_${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function buildJadual(){
+  const tbody=document.querySelector('#tblJadual tbody');
+  tbody.innerHTML=state.jadual.map((r,i)=>`<tr>
+    <td contenteditable onblur="state.jadual[${i}].hari=this.textContent; save()">${r.hari||''}</td>
+    <td contenteditable onblur="state.jadual[${i}].slot=this.textContent; save()">${r.slot||''}</td>
+    <td contenteditable onblur="state.jadual[${i}].nama=this.textContent; save()">${r.nama||''}</td>
+    <td contenteditable onblur="state.jadual[${i}].nota=this.textContent; save()">${r.nota||''}</td>
+    <td><button onclick="padamJadual(${i})">Padam</button></td>
+  </tr>`).join('');
+}
+function tambahJadual(){ state.jadual.push({hari:'Isnin',slot:'Pagi',nama:'',nota:''}); save(); }
+function padamJadual(i){ if(confirm('Padam baris?')){ state.jadual.splice(i,1); save() } }
+function exportJadualCSV(){
+  const head='hari,slot,nama,nota'; const rows=state.jadual.map(r=>[r.hari,r.slot,r.nama,r.nota].join(','));
+  const blob=new Blob([head+'\n'+rows.join('\n')],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`jadual_bertugas_${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ======== LAPORAN / ANALISIS ======== */
+function buildLaporanKelasOptions(){
+  const sel=document.getElementById('laporanKelasFilter');
+  if(!sel) return;
+  const kelas=[''].concat(uniq(state.murid.map(m=>m.kelas)).sort());
+  sel.innerHTML = kelas.map(k=>`<option value="${k}">${k||'Semua Kelas'}</option>`).join('');
+}
+function computeClassStats(){
+  const kelasList = uniq(state.murid.map(m=>m.kelas)).sort();
+  const rows = kelasList.map(k=>{
+    const list = state.murid.filter(m=>m.kelas===k);
+    const total = list.length;
+    const agih = list.filter(x=>x.agih).length;
+    const pungut = list.filter(x=>x.pungut).length;
+    const pctAgih = total? Math.round(agih*100/total):0;
+    const pctPungut = total? Math.round(pungut*100/total):0;
+    return {kelas:k,total,agih,pctAgih,pungut,pctPungut};
+  });
+  return rows;
+}
+function buildLaporan(){
+  buildLaporanKelasOptions();
+  const filter = document.getElementById('laporanKelasFilter').value;
+  const rows = computeClassStats();
+  const filtered = filter? rows.filter(r=>r.kelas===filter) : rows;
+  const tableHtml = `<table style="width:100%"><thead><tr><th>Kelas</th><th>Jumlah Murid</th><th>Agih</th><th>% Agih</th><th>Pungut</th><th>% Pungut</th></tr></thead><tbody>` + filtered.map(r=>`<tr>
+    <td>${r.kelas}</td><td>${r.total}</td><td>${r.agih}</td><td>${r.pctAgih}%</td><td>${r.pungut}</td><td>${r.pctPungut}%</td>
+  </tr>`).join('') + `</tbody></table>`;
+  document.getElementById('laporanKelasTable').innerHTML = tableHtml;
+
+  // overall summary
+  const totalMurid = state.murid.length;
+  const totalAgih = state.murid.filter(m=>m.agih).length;
+  const totalPungut = state.murid.filter(m=>m.pungut).length;
+  const totalInsiden = state.insiden.length;
+  const totalBayaran = sum(state.bayaran,'amaun');
+  document.getElementById('laporanRingkasan').innerHTML = `
+    <div class="chips">
+      <span class="badge">Jumlah Murid: ${fmt(totalMurid)}</span>
+      <span class="badge ok">Agih: ${fmt(totalAgih)} (${totalMurid?Math.round(totalAgih*100/totalMurid):0}%)</span>
+      <span class="badge ok">Pungut: ${fmt(totalPungut)} (${totalMurid?Math.round(totalPungut*100/totalMurid):0}%)</span>
+      <span class="badge warn">Insiden: ${fmt(totalInsiden)}</span>
+      <span class="badge">Bayaran: RM ${fmt(totalBayaran)}</span>
+    </div>
+  `;
+}
+function exportLaporanCSV(){
+  const rows = computeClassStats();
+  const head='kelas,total,agih,pctAgih,pungut,pctPungut';
+  const csv = head + '\n' + rows.map(r=>[r.kelas,r.total,r.agih,r.pctAgih,r.pungut,r.pctPungut].join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`laporan_spbt_${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ======== MINI LAPORAN (Dashboard) ======== */
+function buildMiniLaporan(){
+  const totalMurid = state.murid.length;
+  const totalAgih = state.murid.filter(m=>m.agih).length;
+  const totalPungut = state.murid.filter(m=>m.pungut).length;
+  const totalInsiden = state.insiden.length;
+  const totalBayaran = sum(state.bayaran,'amaun');
+  const perAgih = totalMurid? Math.round(totalAgih*100/totalMurid):0;
+  const perPungut = totalMurid? Math.round(totalPungut*100/totalMurid):0;
+  document.getElementById('miniLaporan').innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div>
+        <div><b>Agih: </b>${fmt(totalAgih)} / ${fmt(totalMurid)} (<span class="badge ok">${perAgih}%</span>)</div>
+        <div><b>Pungut: </b>${fmt(totalPungut)} / ${fmt(totalMurid)} (<span class="badge ok">${perPungut}%</span>)</div>
+      </div>
+      <div>
+        <div><b>Insiden: </b><span class="badge warn">${fmt(totalInsiden)}</span></div>
+        <div><b>Bayaran: </b>RM <b>${fmt(totalBayaran)}</b></div>
+      </div>
+    </div>
+  `;
+}
+
+/* ======== Export/Import JSON (Backup/Restore) ======== */
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`spbt_backup_${today()}.json`; a.click(); URL.revokeObjectURL(a.href);
+}
+function importJSON(e){
+  const f = e.target.files?.[0]; if(!f) return alert('Pilih fail JSON untuk pulih.');
+  const fr = new FileReader();
+  fr.onload = ev=>{
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!confirm('Pulihkan data dari fail ini? Ini akan menimpa data semasa.')) return;
+      Object.keys(state).forEach(k=>delete state[k]);
+      Object.assign(state, data);
+      save(); alert('Data berjaya dipulihkan.');
+    }catch(err){ alert('Fail JSON tidak sah.'); }
+  };
+  fr.readAsText(f);
+}
+
+/* ======== Reset Tahun (Kosongkan Data) ======== */
+function resetYear(){
+  if(!confirm('Anda pasti mahu kosongkan semua data (Reset Tahun)?')) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+}
+
+/* ======== Init ======== */
+buildAgihTable(); buildHilangTable(); buildBayarTable(); buildAktivitiTable(); buildShowcase(); buildBorangSelectors(); buildPortfolio(); buildJadual(); buildLaporan();
+
+/* ======== Autosave Indicator ======== */
+let autosaveTimer = setInterval(()=>{
+  try{
+    localStorage.setItem(KEY,JSON.stringify(state));
+    document.getElementById('autosaveStatus').textContent = `Terakhir: ${new Date().toLocaleTimeString()} (localStorage)`;
+  }catch(e){
+    document.getElementById('autosaveStatus').textContent = 'Autosave: Gagal (localStorage penuh?)';
+  }
+}, AUTOSAVE_INTERVAL_MS);
+
+</script>
+</body>
+</html>
